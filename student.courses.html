@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>tech world</title>
+    <style>
+        :root{
+            --bg:#f4f7fb; --card:#fff; --accent:#2b6cb0; --muted:#6b7280;
+            --glass: rgba(255,255,255,0.6);
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+        }
+        *{box-sizing:border-box}
+        body{margin:0;background:linear-gradient(180deg,var(--bg),#eef3fb);color:#0f1724;min-height:100vh}
+        .wrap{max-width:1100px;margin:28px auto;padding:20px}
+        header{display:flex;gap:18px;align-items:center;margin-bottom:18px}
+        h1{font-size:20px;margin:0}
+        .searchbar{flex:1;display:flex;gap:8px;align-items:center}
+        .searchbar input, .searchbar select{
+            width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d1d5db;background:var(--card);
+            box-shadow: 0 1px 2px rgba(16,24,40,0.03);
+        }
+        .controls{display:flex;gap:8px;align-items:center}
+        .badge{background:var(--accent);color:white;padding:6px 10px;border-radius:999px;font-size:13px}
+        .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
+        .card{background:var(--card);padding:14px;border-radius:12px;border:1px solid rgba(15,23,36,0.04);box-shadow:0 6px 18px rgba(11,23,59,0.03)}
+        .meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);margin-bottom:8px}
+        .title{font-weight:600;margin:4px 0 8px;font-size:16px}
+        .desc{font-size:13px;color:var(--muted);min-height:36px}
+        .tags{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+        .tag{padding:6px 8px;background:#eef6ff;color:var(--accent);border-radius:999px;font-size:12px}
+        .actions{display:flex;gap:8px;margin-top:12px;align-items:center}
+        .btn{padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:#fff;cursor:pointer;font-weight:600}
+        .btn.ghost{background:transparent;border:1px solid #e6eefc;color:var(--accent)}
+        .empty{padding:28px;border-radius:12px;background:linear-gradient(90deg,#fff,#fbfdff);text-align:center;color:var(--muted)}
+        footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+        @media (max-width:520px){
+            header{flex-direction:column;align-items:stretch}
+            .controls{width:100%}
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div style="display:flex;flex-direction:column">
+                <h1>tech world</h1>
+                <div style="font-size:13px;color:var(--muted)">Find and filter courses for your study plan</div>
+            </div>
+
+            <div class="searchbar" style="min-width:300px">
+                <input id="q" type="search" placeholder="Search courses, topics, instructors..." aria-label="Search courses">
+            </div>
+
+            <div class="controls">
+                <select id="lang" aria-label="Language" title="Language" style="padding:8px;border-radius:8px;border:1px solid #d1d5db;background:var(--card);">
+                    <option value="en">EN</option>
+                    <option value="ar">العربية</option>
+                </select>
+                <select id="category">
+                    <option value="">All categories</option>
+                </select>
+                <select id="level">
+                    <option value="">All levels</option>
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Advanced">Advanced</option>
+                </select>
+                <select id="sort">
+                    <option value="relevance">Sort: Relevance</option>
+                    <option value="title">Title A→Z</option>
+                    <option value="duration">Duration ↑</option>
+                </select>
+                <div class="badge" id="count">0</div>
+            </div>
+        </header>
+
+        <main>
+            <div id="grid" class="grid" aria-live="polite"></div>
+            <div id="empty" class="empty" style="display:none">No courses match your search.</div>
+        </main>
+
+        <footer>
+            <div id="footerText">Quick demo — sample courses only. Use the search box and filters.</div>
+        </footer>
+    </div>
+
+    <script>
+        // Sample course dataset
+        const COURSES = [
+            {id:1,title:"Introduction to Computer Science",category:"Computer Science",level:"Beginner",duration:8,instructor:"Dr. Lee",tags:["programming","algorithms"],desc:"Fundamentals of computing and problem solving."},
+            {id:2,title:"Web Development with HTML, CSS & JS",category:"Web Development",level:"Beginner",duration:6,instructor:"A. Gomez",tags:["frontend","html","css"],desc:"Build responsive websites using modern workflows."},
+            {id:3,title:"Data Structures & Algorithms",category:"Computer Science",level:"Intermediate",duration:10,instructor:"Prof. Kumar",tags:["algorithms","data structures"],desc:"In-depth study of common data structures and algorithm design."},
+            {id:4,title:"Database Design and SQL",category:"Databases",level:"Beginner",duration:5,instructor:"S. Patel",tags:["sql","database"],desc:"Relational database fundamentals and query writing."},
+            {id:5,title:"Machine Learning Basics",category:"AI & ML",level:"Intermediate",duration:12,instructor:"Dr. Nguyen",tags:["ml","python"],desc:"Supervised and unsupervised learning concepts."},
+            {id:6,title:"Advanced JavaScript Patterns",category:"Web Development",level:"Advanced",duration:7,instructor:"K. Smith",tags:["javascript","patterns"],desc:"Deep dive into modern JS, patterns and performance."},
+            {id:7,title:"UX Design Principles",category:"Design",level:"Beginner",duration:4,instructor:"L. Rivera",tags:["ux","design"],desc:"User-centered design, prototyping and testing."},
+            {id:8,title:"Cloud Fundamentals",category:"Cloud",level:"Beginner",duration:6,instructor:"J. Park",tags:["cloud","aws"],desc:"Core cloud concepts, services and deployment."},
+            {id:9,title:"Deep Learning with TensorFlow",category:"AI & ML",level:"Advanced",duration:14,instructor:"M. Zhou",tags:["deep learning","tensorflow"],desc:"Neural networks, CNNs, RNNs and practical projects."},
+            {id:10,title:"Mobile App Development (React Native)",category:"Mobile",level:"Intermediate",duration:9,instructor:"E. Rossi",tags:["react native","mobile"],desc:"Build cross-platform mobile apps using React Native."}
+        ];
+
+        // Populate category filter based on data
+        const categorySelect = document.getElementById('category');
+        const categories = Array.from(new Set(COURSES.map(c=>c.category))).sort();
+        categories.forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat; opt.textContent = cat;
+            categorySelect.appendChild(opt);
+        });
+
+        // Elements
+        const qInput = document.getElementById('q');
+        const levelSelect = document.getElementById('level');
+        const sortSelect = document.getElementById('sort');
+        const grid = document.getElementById('grid');
+        const empty = document.getElementById('empty');
+        const count = document.getElementById('count');
+
+        // State and utils
+        let state = { q:'', category:'', level:'', sort:'relevance' };
+
+        function normalize(s){ return (s||'').toString().toLowerCase(); }
+
+        function matches(course, q){
+            if(!q) return true;
+            const hay = [course.title, course.desc, course.instructor, course.tags.join(' '), course.category].join(' ').toLowerCase();
+            return q.split(/\s+/).every(token => hay.includes(token));
+        }
+
+        function applyFilters(){
+            const q = normalize(state.q).trim();
+            const filtered = COURSES.filter(c => {
+                if(state.category && c.category !== state.category) return false;
+                if(state.level && c.level !== state.level) return false;
+                if(!matches(c, q)) return false;
+                return true;
+            });
+
+            let sorted = filtered.slice();
+            if(state.sort === 'title') sorted.sort((a,b)=>a.title.localeCompare(b.title));
+            else if(state.sort === 'duration') sorted.sort((a,b)=>a.duration - b.duration);
+            else {
+                // relevance: simple score by occurrences and level match
+                sorted.sort((a,b)=>{
+                    let sa = 0, sb = 0;
+                    if(q) {
+                        sa += (a.title.toLowerCase().includes(q) ? 4 : 0) + (a.desc.toLowerCase().includes(q)?2:0);
+                        sb += (b.title.toLowerCase().includes(q) ? 4 : 0) + (b.desc.toLowerCase().includes(q)?2:0);
+                    }
+                    // prefer lower level for broad searches
+                    const levelOrder = { "Beginner": 0, "Intermediate":1, "Advanced":2 };
+                    sa -= (levelOrder[a.level] || 0) * 0.1;
+                    sb -= (levelOrder[b.level] || 0) * 0.1;
+                    return sb - sa;
+                });
+            }
+
+            renderCourses(sorted);
+        }
+
+        function renderCourses(list){
+            grid.innerHTML = '';
+            count.textContent = list.length;
+            if(!list.length){
+                empty.style.display = 'block';
+                return;
+            } else {
+                empty.style.display = 'none';
+            }
+
+            list.forEach(c=>{
+                const el = document.createElement('article');
+                el.className = 'card';
+                el.innerHTML = `
+                    <div class="meta">
+                        <div>${c.category}</div>
+                        <div>${c.level} • ${c.duration}wk</div>
+                    </div>
+                    <div class="title">${c.title}</div>
+                    <div class="desc">${c.desc}</div>
+                    <div class="tags">${c.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+                    <div class="actions">
+                        <button class="btn" data-id="${c.id}">View</button>
+                        <button class="btn ghost" data-fav="${c.id}">Save</button>
+                        <div style="margin-left:auto;font-size:13px;color:var(--muted)">Instructor: ${c.instructor}</div>
+                    </div>
+                `;
+                grid.appendChild(el);
+            });
+        }
+
+        // Simple debounce
+        function debounce(fn, wait=250){
+            let t;
+            return (...args)=>{ clearTimeout(t); t = setTimeout(()=>fn(...args), wait); };
+        }
+
+        // Input listeners
+        qInput.addEventListener('input', debounce((e)=>{
+            state.q = e.target.value;
+            applyFilters();
+        },250));
+        categorySelect.addEventListener('change', (e)=>{ state.category = e.target.value; applyFilters(); });
+        levelSelect.addEventListener('change', (e)=>{ state.level = e.target.value; applyFilters(); });
+        sortSelect.addEventListener('change', (e)=>{ state.sort = e.target.value; applyFilters(); });
+
+        // Click handlers (delegated)
+        grid.addEventListener('click', (e)=>{
+            const view = e.target.closest('button[data-id]');
+            const fav = e.target.closest('button[data-fav]');
+            if(view){
+                const id = +view.dataset.id;
+                const c = COURSES.find(x=>x.id===id);
+                if(c) alert(c.title + "\\n\\n" + c.desc + "\\n\\nInstructor: " + c.instructor + "\\nDuration: " + c.duration + " weeks");
+            }
+            if(fav){
+                const id = +fav.dataset.fav;
+                const favs = JSON.parse(localStorage.getItem('favs')||'[]');
+                if(!favs.includes(id)) favs.push(id);
+                localStorage.setItem('favs', JSON.stringify(favs));
+                fav.textContent = 'Saved';
+                fav.disabled = true;
+            }
+        });
+
+        // Initial render
+        // Translations
+        const TRANSLATIONS = {
+            en: {
+                placeholder: 'Search courses, topics, instructors...',
+                allCategories: 'All categories',
+                allLevels: 'All levels',
+                sortRelevance: 'Sort: Relevance',
+                noResults: 'No courses match your search.',
+                footer: 'Quick demo — sample courses only. Use the search box and filters.',
+                courseView: 'View',
+                courseSave: 'Save',
+                instructorPrefix: 'Instructor: '
+            },
+            ar: {
+                placeholder: 'ابحث عن الدورات أو المواضيع أو المدرسين...',
+                allCategories: 'جميع الفئات',
+                allLevels: 'جميع المستويات',
+                sortRelevance: 'الترتيب: الصلة',
+                noResults: 'لا توجد دورات مطابقة لبحثك.',
+                footer: 'عرض تجريبي سريع — دورات عينة فقط. استخدم مربع البحث والفلاتر.',
+                courseView: 'عرض',
+                courseSave: 'حفظ',
+                instructorPrefix: 'المدرب: '
+            }
+        };
+
+        const langSelect = document.getElementById('lang');
+        function setLanguage(lang){
+            if(!TRANSLATIONS[lang]) lang = 'en';
+            localStorage.setItem('site_lang', lang);
+            // placeholder and select labels
+            qInput.placeholder = TRANSLATIONS[lang].placeholder;
+            // category select first option
+            categorySelect.options[0].text = TRANSLATIONS[lang].allCategories;
+            levelSelect.options[0].text = TRANSLATIONS[lang].allLevels;
+            sortSelect.options[0].text = TRANSLATIONS[lang].sortRelevance;
+            empty.textContent = TRANSLATIONS[lang].noResults;
+            document.getElementById('footerText').textContent = TRANSLATIONS[lang].footer;
+
+            // adjust direction for Arabic
+            if(lang === 'ar'){
+                document.documentElement.lang = 'ar';
+                document.documentElement.dir = 'rtl';
+                document.body.style.textAlign = 'right';
+            } else {
+                document.documentElement.lang = 'en';
+                document.documentElement.dir = 'ltr';
+                document.body.style.textAlign = '';
+            }
+
+            // re-render to update action button text
+            applyFilters();
+        }
+
+        langSelect.addEventListener('change', (e)=> setLanguage(e.target.value));
+        // load saved language
+        const savedLang = localStorage.getItem('site_lang') || 'en';
+        langSelect.value = savedLang;
+        setLanguage(savedLang);
+
+        // update renderCourses to use translation strings for actions
+        const originalRender = renderCourses;
+        renderCourses = function(list){
+            grid.innerHTML = '';
+            count.textContent = list.length;
+            if(!list.length){
+                empty.style.display = 'block';
+                return;
+            } else {
+                empty.style.display = 'none';
+            }
+
+            const t = TRANSLATIONS[localStorage.getItem('site_lang')||'en'];
+
+            list.forEach(c=>{
+                const el = document.createElement('article');
+                el.className = 'card';
+                el.innerHTML = `
+                    <div class="meta">
+                        <div>${c.category}</div>
+                        <div>${c.level} • ${c.duration}wk</div>
+                    </div>
+                    <div class="title">${c.title}</div>
+                    <div class="desc">${c.desc}</div>
+                    <div class="tags">${c.tags.map(tg=>`<span class="tag">${tg}</span>`).join('')}</div>
+                    <div class="actions">
+                        <button class="btn" data-id="${c.id}">${t.courseView}</button>
+                        <button class="btn ghost" data-fav="${c.id}">${t.courseSave}</button>
+                        <div style="margin-left:auto;font-size:13px;color:var(--muted)">${t.instructorPrefix}${c.instructor}</div>
+                    </div>
+                `;
+                grid.appendChild(el);
+            });
+        };
+
+        applyFilters();
+    </script>
+</body>
+</html>
